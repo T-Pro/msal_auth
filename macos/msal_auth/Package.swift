@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "msal_auth",
     platforms: [
-        .macOS("11")
+        .macOS("14.0")
     ],
     products: [
         .library(name: "msal-auth", targets: ["msal_auth"])
@@ -15,7 +15,7 @@ let package = Package(
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
         .package(
             url: "https://github.com/AzureAD/microsoft-authentication-library-for-objc",
-            "2.11.0"..<"2.15.0"
+            exact: "2.19.2"
         )
     ],
     targets: [

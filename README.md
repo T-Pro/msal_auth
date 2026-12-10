@@ -14,13 +14,13 @@ Microsoft Authentication 🔐 Library for Flutter.
 
 | iOS | macOS  |
 | --- | ------ |
-| 16+ | 11+    |
+| 17+ | 14+    |
 
 ### Swift Package Manager (SPM)
 
 | iOS | macOS |
 | --- | ----- |
-| 16+ | 11+   |
+| 17+ | 14+   |
 
 > **Note** The minimum `iOS` and `macOS` versions may differ between CocoaPods and Swift Package Manager (SPM), as these requirements are determined by the [MSAL native Swift library] and are not requirements of this Flutter plugin.
 
@@ -330,6 +330,9 @@ final msalAuth = await SingleAccountPca.create(
     // and resolving the Apple Team ID via keychain — which fails on some managed
     // devices with "teamId is missing". Omit to keep the default behavior.
     redirectUri: '<Optional Apple Redirect URI>',
+    // Optional, defaults to 'false' (same as native MSAL). Set to 'true' for a
+    // private 'ASWebAuthenticationSession' that does not share Safari cookies.
+    prefersEphemeralWebBrowserSession: false,
   ),
 );
 ```
@@ -337,6 +340,11 @@ final msalAuth = await SingleAccountPca.create(
 - By default, login will be attempted to AAD (Microsoft Entra ID). if you want to use B2C, set the `authorityType` to `AuthorityType.b2c`.
 
 - To modify value of `authority` in `iOS/macOS`, follow [Configure iOS/macOS authority].
+
+- `prefersEphemeralWebBrowserSession` only affects the system web authentication session (`ASWebAuthenticationSession`), used by `Broker.msAuthenticator` when the Authenticator app does not handle the request, and by `Broker.safariBrowser` on macOS.
+  - `false` (default, same as native MSAL): the session shares cookies with Safari, so users already signed in to Microsoft are not asked to sign in again. iOS shows the system "<App> Wants to Use 'microsoftonline.com' to Sign In" prompt, and the Microsoft Enterprise SSO plug-in (Intune / Company Portal) can take part in the request, which device-based Conditional Access needs.
+  - `true`: private session. No Safari cookies, no system prompt, and the user signs in every time.
+  - **Behaviour change in 3.6.0:** earlier versions always forced `true`. Pass `prefersEphemeralWebBrowserSession: true` to keep the old behaviour.
 
 - On `iOS`, if the broker is set to `AuthMiddleware.msAuthenticator` and the `Authenticator` app is not installed on the device, it will fall back to using `Safari Browser` for authentication.
 

@@ -35,6 +35,8 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
             }
 
             MsalAuth.authorityType = authorityType
+            MsalAuth.prefersEphemeralWebBrowserSession =
+                dict["prefersEphemeralWebBrowserSession"] as? Bool ?? false
             let authority = dict["authority"] as? String
             let redirectUri = dict["redirectUri"] as? String
             let broker = dict["broker"] as? String
@@ -221,7 +223,8 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
         }
 
         let webViewParameters = MSALWebviewParameters(authPresentationViewController: viewController)
-        webViewParameters.prefersEphemeralWebBrowserSession = true
+        webViewParameters.prefersEphemeralWebBrowserSession =
+            MsalAuth.prefersEphemeralWebBrowserSession
 
         // Use custom webview if configuration is provided
         if let customWebViewConfig {

@@ -6,6 +6,7 @@ class MsalAuth {
     static var pcaType : PublicClientApplicationType!
     static var authorityType : AuthorityType!
     static var publicClientApplication : MSALPublicClientApplication!
+    static var prefersEphemeralWebBrowserSession = false
     static var broker : String!
 }
 

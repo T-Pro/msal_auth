@@ -1,3 +1,8 @@
+## 3.6.0
+- **Behaviour change (iOS/macOS):** the plugin no longer forces an ephemeral web browser session. Added `prefersEphemeralWebBrowserSession` to `AppleConfig`, defaulting to `false` to match native MSAL. The `ASWebAuthenticationSession` now shares Safari cookies (SSO for users already signed in to Microsoft), iOS shows the system "<App> Wants to Use 'microsoftonline.com' to Sign In" prompt, and the Microsoft Enterprise SSO plug-in can take part in the request (device-based Conditional Access). Apps that relied on the old forced-ephemeral behaviour must now pass `prefersEphemeralWebBrowserSession: true`.
+- Updated native MSAL SDK versions, pinned exactly: Android: `8.7.1` (was `8.3.+`) and iOS & macOS: `2.19.2` (was `2.14.1`).
+- **Minimum platform change:** native MSAL `2.15.0` and above requires **iOS 17.0** and **macOS 14.0** (was iOS 16.0 / macOS 11.0). Raise your app's deployment target accordingly. [#issue/151](https://github.com/nayanAubie/msal_auth/issues/151)
+
 ## 3.5.3
 - Pin the Swift MSAL library to `2.14.1` and prevent updates beyond this version to avoid native min deployment target breaking changes. [#issue/151](https://github.com/nayanAubie/msal_auth/issues/151)
 

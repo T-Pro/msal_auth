@@ -36,6 +36,8 @@ final class Utils {
         'authorityType': appleConfig.authorityType.name,
         'redirectUri': appleConfig.redirectUri,
         'broker': appleConfig.broker.name,
+        'prefersEphemeralWebBrowserSession':
+            appleConfig.prefersEphemeralWebBrowserSession,
       });
     }
     return arguments;
