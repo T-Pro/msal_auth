@@ -44,12 +44,23 @@ final class AppleConfig {
   /// handled by the Microsoft Authenticator app.
   final bool prefersEphemeralWebBrowserSession;
 
+  /// Keychain group in which MSAL stores the token cache, without the Team ID
+  /// prefix. MSAL defaults to `com.microsoft.adalcache` on iOS and
+  /// `com.microsoft.identity.universalstorage` on macOS, which every app of the
+  /// same Apple team shares: apps using the same client ID then see each
+  /// other's accounts, and signing out in one app signs out the others. Set a
+  /// group that only your app declares in its entitlements (e.g. the bundle
+  /// identifier) to keep its cache private. Optional; when null, the MSAL
+  /// default is used.
+  final String? keychainSharingGroup;
+
   const AppleConfig({
     this.authority,
     this.authorityType = AuthorityType.aad,
     this.broker = Broker.msAuthenticator,
     this.redirectUri,
     this.prefersEphemeralWebBrowserSession = false,
+    this.keychainSharingGroup,
   });
 
   @override
@@ -61,7 +72,8 @@ final class AppleConfig {
           other.broker == broker &&
           other.redirectUri == redirectUri &&
           other.prefersEphemeralWebBrowserSession ==
-              prefersEphemeralWebBrowserSession;
+              prefersEphemeralWebBrowserSession &&
+          other.keychainSharingGroup == keychainSharingGroup;
 
   @override
   int get hashCode => Object.hash(
@@ -70,6 +82,7 @@ final class AppleConfig {
         broker,
         redirectUri,
         prefersEphemeralWebBrowserSession,
+        keychainSharingGroup,
       );
 }
 
