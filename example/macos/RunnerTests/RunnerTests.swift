@@ -1,6 +1,7 @@
 import Cocoa
 import FlutterMacOS
 import MSAL
+import WebKit
 import ObjectiveC
 import XCTest
 
@@ -431,5 +432,37 @@ class RunnerTests: XCTestCase {
     // Not presented: closing on MSAL notifications must be a no-op.
     NotificationCenter.default.post(name: Notification.Name("MSALWebAuthDidFailNotification"), object: nil)
     NotificationCenter.default.post(name: Notification.Name("MSALWebAuthDidCompleteNotification"), object: nil)
+  }
+
+  // MARK: - Web view session
+
+  /// `signOut` relies on this to stop the WKWebView from signing the same account back in.
+  func testClearWebViewSessionDeletesOnlyCookiesSentToTheGivenHosts() {
+    let store = WKWebsiteDataStore.default().httpCookieStore
+    func cookie(_ domain: String) -> HTTPCookie {
+      HTTPCookie(properties: [.domain: domain, .path: "/", .name: "msal_auth_test", .value: "1"])!
+    }
+    let kept = ["example.com", "sub.login.microsoftonline.com", "notmicrosoftonline.com"]
+    let deleted = ["login.microsoftonline.com", ".microsoftonline.com", ".login.live.com"]
+
+    let done = expectation(description: "cookies cleared")
+    var remaining: [String] = []
+    let stored = DispatchGroup()
+    for domain in kept + deleted {
+      stored.enter()
+      store.setCookie(cookie(domain)) { stored.leave() }
+    }
+    stored.notify(queue: .main) {
+      self.plugin.clearWebViewSession(hosts: ["login.microsoftonline.com", "login.live.com"]) {
+        store.getAllCookies { cookies in
+          remaining = cookies.filter { $0.name == "msal_auth_test" }.map(\.domain)
+          done.fulfill()
+        }
+      }
+    }
+    wait(for: [done], timeout: 10)
+
+    XCTAssertEqual(Set(remaining), Set(kept))
+    kept.forEach { store.delete(cookie($0)) }
   }
 }

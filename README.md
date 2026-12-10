@@ -1,6 +1,12 @@
 # MSAL Auth
 
-Microsoft Authentication 🔐 Library for Flutter.
+> ## What changed since 3.5.3
+>
+> - **3.8.0:** `signOut` on iOS/macOS lets the user switch accounts ([#131](https://github.com/nayanAubie/msal_auth/issues/131)). Android builds with built-in Kotlin (AGP 9). Many native crashes and hangs now throw an `MsalException`.
+> - **3.7.0:** new `keychainSharingGroup` and `forceRefresh` options. **Behaviour change:** `PCA_INIT` throws `MsalPcaInitException`.
+> - **3.6.0:** **requires iOS 17 and macOS 14.** **Behaviour change:** the web session is no longer ephemeral by default. Android can be configured from Dart.
+>
+> Details in the [CHANGELOG](CHANGELOG.md).
 
 `msal_auth` plugin provides Microsoft authentication in Android and iOS devices using native MSAL library. This is very straightforward and easy to use.
 
