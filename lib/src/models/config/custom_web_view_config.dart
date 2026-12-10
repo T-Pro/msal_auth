@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// This configuration is used to customize the webview that is used to
 /// authenticate the user.
 ///
@@ -6,6 +8,7 @@
 ///
 /// This configuration is only supported on iOS/MacOS platforms.
 /// For iOS, it is only used when broker is webView.
+@immutable
 final class CustomWebViewConfig {
   /// Title of the webview.
   /// For macOS, this is the title of the authentication window.
@@ -32,4 +35,16 @@ final class CustomWebViewConfig {
       'showNavigationControls': showNavigationControls,
     };
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomWebViewConfig &&
+          other.title == title &&
+          other.cancelButtonTitle == cancelButtonTitle &&
+          other.showNavigationControls == showNavigationControls;
+
+  @override
+  int get hashCode =>
+      Object.hash(title, cancelButtonTitle, showNavigationControls);
 }

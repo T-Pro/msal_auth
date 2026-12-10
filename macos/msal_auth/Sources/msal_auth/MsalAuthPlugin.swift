@@ -433,8 +433,16 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
             return
         }
         
-        pca.getDeviceInformation(with: nil) { deviceInformation, _ in
-            result(deviceInformation?.deviceMode == .shared)
+        pca.getDeviceInformation(with: nil) { deviceInformation, error in
+            guard let deviceInformation else {
+                if let error = error as NSError? {
+                    self.setMsalError(error: error, result: result)
+                } else {
+                    result(false)
+                }
+                return
+            }
+            result(deviceInformation.deviceMode == .shared)
         }
     }
 }
@@ -445,11 +453,19 @@ extension MsalAuthPlugin {
     /// - Parameter authority: authority URL in string.
     /// - Returns: `MSALAuthority`.
     fileprivate func getMsalAuthority(authority: String) throws -> MSALAuthority {
+        // Empty or malformed strings give no URL; report it like PCA creation does.
+        guard let url = URL(string: authority) else {
+            throw NSError(
+                domain: "INVALID_AUTHORITY", code: 0,
+                userInfo: [
+                    NSLocalizedDescriptionKey: "invalid authority URL has been provided"
+                ])
+        }
         switch (MsalAuth.authorityType) {
             case .b2c:
-            return try MSALB2CAuthority(url: URL(string: authority)!)
+            return try MSALB2CAuthority(url: url)
         default:
-            return try MSALAuthority(url: URL(string: authority)!)
+            return try MSALAuthority(url: url)
         }
     }
     

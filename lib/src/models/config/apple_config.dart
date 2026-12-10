@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 /// Configuration class for iOS & MacOS platform.
+@immutable
 final class AppleConfig {
   /// Required when using B2C authority.
   /// For more information, follow:
@@ -41,13 +44,33 @@ final class AppleConfig {
   /// handled by the Microsoft Authenticator app.
   final bool prefersEphemeralWebBrowserSession;
 
-  AppleConfig({
+  const AppleConfig({
     this.authority,
     this.authorityType = AuthorityType.aad,
     this.broker = Broker.msAuthenticator,
     this.redirectUri,
     this.prefersEphemeralWebBrowserSession = false,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AppleConfig &&
+          other.authority == authority &&
+          other.authorityType == authorityType &&
+          other.broker == broker &&
+          other.redirectUri == redirectUri &&
+          other.prefersEphemeralWebBrowserSession ==
+              prefersEphemeralWebBrowserSession;
+
+  @override
+  int get hashCode => Object.hash(
+        authority,
+        authorityType,
+        broker,
+        redirectUri,
+        prefersEphemeralWebBrowserSession,
+      );
 }
 
 /// Type of authority to authenticate against.

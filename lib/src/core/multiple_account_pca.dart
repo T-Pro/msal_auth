@@ -18,6 +18,7 @@ class MultipleAccountPca extends PublicClientApplication {
   }) async {
     final arguments = await Utils.createPcaArguments(
       clientId: clientId,
+      singleAccount: false,
       androidConfig: androidConfig,
       appleConfig: appleConfig,
     );
@@ -33,9 +34,11 @@ class MultipleAccountPca extends PublicClientApplication {
   /// if no account is available, it will throw an exception.
   Future<Account> getAccount({required String identifier}) async {
     try {
-      final result =
-          await kMethodChannel.invokeMethod('getAccount', identifier);
-      return Account.fromJson((result as Map).cast<String, dynamic>());
+      final result = await kMethodChannel.invokeMapMethod<String, dynamic>(
+        'getAccount',
+        identifier,
+      );
+      return Account.fromJson(result!);
     } on PlatformException catch (e) {
       throw e.convertToMsalException();
     }
@@ -45,12 +48,10 @@ class MultipleAccountPca extends PublicClientApplication {
   /// this application has refresh tokens.
   Future<List<Account>> getAccounts() async {
     try {
-      final result = await kMethodChannel.invokeMethod('getAccounts') as List;
-      return result
-          .map(
-            (account) =>
-                Account.fromJson((account as Map).cast<String, dynamic>()),
-          )
+      final result = await kMethodChannel.invokeListMethod<Map>('getAccounts');
+      // Nested maps arrive untyped from the platform, so this cast has to stay.
+      return result!
+          .map((account) => Account.fromJson(account.cast<String, dynamic>()))
           .toList();
     } on PlatformException catch (e) {
       throw e.convertToMsalException();

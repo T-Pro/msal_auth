@@ -19,6 +19,7 @@ class SingleAccountPca extends PublicClientApplication {
     try {
       final arguments = await Utils.createPcaArguments(
         clientId: clientId,
+        singleAccount: true,
         androidConfig: androidConfig,
         appleConfig: appleConfig,
       );
@@ -33,8 +34,9 @@ class SingleAccountPca extends PublicClientApplication {
   /// will throw an exception.
   Future<Account> get currentAccount async {
     try {
-      final result = await kMethodChannel.invokeMethod('currentAccount');
-      return Account.fromJson((result as Map).cast<String, dynamic>());
+      final result = await kMethodChannel
+          .invokeMapMethod<String, dynamic>('currentAccount');
+      return Account.fromJson(result!);
     } on PlatformException catch (e) {
       throw e.convertToMsalException();
     }

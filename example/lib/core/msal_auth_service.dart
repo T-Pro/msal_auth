@@ -34,7 +34,7 @@ final class MsalAuthService {
     required AuthorityType authorityType,
     required Broker broker,
   }) async {
-    final androidConfig = AndroidConfig(
+    const androidConfig = AndroidConfig(
       configFilePath: 'assets/msal_config.json',
       redirectUri: kDebugMode
           ? Environment.aadDebugAndroidRedirectUri

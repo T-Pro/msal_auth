@@ -109,23 +109,30 @@ Follow the steps below to complete the Android configuration.
 
   ![Android Redirect URI](/Screenshots/Azure-Android-Redirect-URI.png)
 
-> There is no need to include `client_id` and `redirect_uri` in this JSON, as they will be added programmatically by the Dart code when the public client application is created.
+> There is no need to include `client_id`, `redirect_uri` and `account_mode` in this JSON, as they will be added programmatically by the Dart code when the public client application is created.
+
+---
+
+### Configuring in Dart instead of a JSON file
+
+The JSON file is optional. Leave out `configFilePath` to use the native MSAL defaults, and pass any setting you need through `config`, using the same keys as the JSON file:
+
+```Dart
+AndroidConfig(
+  redirectUri: '<Android Redirect URI>',
+  config: {
+    'authorization_user_agent': 'BROWSER',
+  },
+)
+```
+
+When both are given, top-level keys in `config` override the ones from the file.
 
 ---
 
 ### Setup Account Mode
 
-To support single account mode in Android, declare the following in a configuration file:
-
-```JSON
-"account_mode": "SINGLE"
-```
-
-For multiple mode:
-
-```JSON
-"account_mode": "MULTIPLE"
-```
+`account_mode` is set by the plugin: `SINGLE` for `SingleAccountPca` and `MULTIPLE` for `MultipleAccountPca`. A value in the configuration file or in `config` is ignored.
 
 ---
 

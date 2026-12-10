@@ -49,11 +49,11 @@ class PublicClientApplication {
         'customWebViewConfig': customWebViewConfig?.toJson(),
     };
     try {
-      final result =
-          await kMethodChannel.invokeMethod('acquireToken', arguments);
-      return AuthenticationResult.fromJson(
-        (result as Map).cast<String, dynamic>(),
+      final result = await kMethodChannel.invokeMapMethod<String, dynamic>(
+        'acquireToken',
+        arguments,
       );
+      return AuthenticationResult.fromJson(result!);
     } on PlatformException catch (e) {
       throw e.convertToMsalException();
     }
@@ -91,11 +91,11 @@ class PublicClientApplication {
       'authority': authority,
     };
     try {
-      final result =
-          await kMethodChannel.invokeMethod('acquireTokenSilent', arguments);
-      return AuthenticationResult.fromJson(
-        (result as Map).cast<String, dynamic>(),
+      final result = await kMethodChannel.invokeMapMethod<String, dynamic>(
+        'acquireTokenSilent',
+        arguments,
       );
+      return AuthenticationResult.fromJson(result!);
     } on PlatformException catch (e) {
       throw e.convertToMsalException();
     }
@@ -107,7 +107,8 @@ class PublicClientApplication {
   Future<bool> isSharedDevice() async {
     try {
       final result = await kMethodChannel.invokeMethod<bool>('isSharedDevice');
-      return result ?? false;
+      // Every platform answers with a bool; a null here is a plugin bug.
+      return result!;
     } on PlatformException catch (e) {
       throw e.convertToMsalException();
     }

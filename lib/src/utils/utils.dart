@@ -12,22 +12,18 @@ final class Utils {
   /// Argument map will be passed to the native side.
   static Future<Map<String, dynamic>> createPcaArguments({
     required String clientId,
+    required bool singleAccount,
     AndroidConfig? androidConfig,
     AppleConfig? appleConfig,
   }) async {
     final arguments = <String, dynamic>{};
     if (Platform.isAndroid) {
       assert(androidConfig != null, 'Android config can not be null');
-
-      final configStr =
-          await rootBundle.loadString(androidConfig!.configFilePath);
-      final config = json.decode(configStr) as Map<String, dynamic>
-        ..addAll({
-          'client_id': clientId,
-          'redirect_uri': androidConfig.redirectUri,
-        });
-
-      arguments.addAll({'config': config});
+      arguments['config'] = await createAndroidConfig(
+        clientId: clientId,
+        singleAccount: singleAccount,
+        androidConfig: androidConfig!,
+      );
     } else if (Platform.isIOS || Platform.isMacOS) {
       assert(appleConfig != null, 'Apple config can not be null');
       arguments.addAll({
@@ -41,5 +37,25 @@ final class Utils {
       });
     }
     return arguments;
+  }
+
+  /// Builds the MSAL configuration for Android: the optional JSON asset,
+  /// then [AndroidConfig.config], then the values the plugin always sets.
+  /// Anything left out falls back to the native MSAL defaults.
+  static Future<Map<String, dynamic>> createAndroidConfig({
+    required String clientId,
+    required bool singleAccount,
+    required AndroidConfig androidConfig,
+  }) async {
+    final path = androidConfig.configFilePath;
+    return {
+      if (path != null)
+        ...json.decode(await rootBundle.loadString(path))
+            as Map<String, dynamic>,
+      ...?androidConfig.config,
+      'client_id': clientId,
+      'redirect_uri': androidConfig.redirectUri,
+      'account_mode': singleAccount ? 'SINGLE' : 'MULTIPLE',
+    };
   }
 }
