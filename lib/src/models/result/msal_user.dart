@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 /// Microsoft user details.
+@immutable
 class MsalUser {
   /// Usually, it's an email address.
   final String username;
@@ -18,7 +21,7 @@ class MsalUser {
   /// Azure AD ID token.
   final String idToken;
 
-  MsalUser({
+  const MsalUser({
     required this.username,
     required this.displayName,
     required this.accessToken,
@@ -46,4 +49,25 @@ class MsalUser {
         'tokenExpiresOn': tokenExpiresOn,
         'idToken': idToken,
       };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MsalUser &&
+          other.username == username &&
+          other.displayName == displayName &&
+          other.accessToken == accessToken &&
+          other.tokenCreatedAt == tokenCreatedAt &&
+          other.tokenExpiresOn == tokenExpiresOn &&
+          other.idToken == idToken;
+
+  @override
+  int get hashCode => Object.hash(
+        username,
+        displayName,
+        accessToken,
+        tokenCreatedAt,
+        tokenExpiresOn,
+        idToken,
+      );
 }

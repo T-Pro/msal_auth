@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+
 /// Configuration class for iOS & MacOS platform.
+@immutable
 final class AppleConfig {
   /// Required when using B2C authority.
   /// For more information, follow:
@@ -24,12 +27,50 @@ final class AppleConfig {
   /// upstream default-derivation behavior is preserved.
   final String? redirectUri;
 
-  AppleConfig({
+  /// Whether the system web authentication session
+  /// (`ASWebAuthenticationSession`) should be private (ephemeral).
+  ///
+  /// When `false` (default, same as native MSAL), the session shares cookies
+  /// with Safari, so users already signed in to Microsoft get SSO, the system
+  /// shows the `"<App>" Wants to Use "microsoftonline.com" to Sign In` prompt,
+  /// and the Microsoft Enterprise SSO plug-in can take part in the request
+  /// (needed for device-based Conditional Access).
+  ///
+  /// When `true`, no cookies or browsing data are shared with Safari, the
+  /// system prompt is not shown, and the user must sign in every time.
+  ///
+  /// Only affects `ASWebAuthenticationSession`, i.e. it has no effect on
+  /// [Broker.webView], on iOS [Broker.safariBrowser], or when the request is
+  /// handled by the Microsoft Authenticator app.
+  final bool prefersEphemeralWebBrowserSession;
+
+  const AppleConfig({
     this.authority,
     this.authorityType = AuthorityType.aad,
     this.broker = Broker.msAuthenticator,
     this.redirectUri,
+    this.prefersEphemeralWebBrowserSession = false,
   });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AppleConfig &&
+          other.authority == authority &&
+          other.authorityType == authorityType &&
+          other.broker == broker &&
+          other.redirectUri == redirectUri &&
+          other.prefersEphemeralWebBrowserSession ==
+              prefersEphemeralWebBrowserSession;
+
+  @override
+  int get hashCode => Object.hash(
+        authority,
+        authorityType,
+        broker,
+        redirectUri,
+        prefersEphemeralWebBrowserSession,
+      );
 }
 
 /// Type of authority to authenticate against.

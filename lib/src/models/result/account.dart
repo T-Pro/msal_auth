@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+
+@immutable
 final class Account {
   /// Gets the id of the account.
   /// For the Microsoft Identity Platform: the OID of the account in its home tenant.
@@ -12,7 +15,7 @@ final class Account {
   /// It may be null if the user is registered without setting a name.
   final String? name;
 
-  Account({
+  const Account({
     required this.id,
     required this.username,
     required this.name,
@@ -31,4 +34,15 @@ final class Account {
         'username': username,
         'name': name,
       };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Account &&
+          other.id == id &&
+          other.username == username &&
+          other.name == name;
+
+  @override
+  int get hashCode => Object.hash(id, username, name);
 }

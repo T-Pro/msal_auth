@@ -60,7 +60,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
                     }
                 }(),
                 let clientId = dict["clientId"] as? String,
-                let broker = dict["broker"] as? String,
+                let broker = (dict["broker"] as? String).flatMap(Broker.init(rawValue:)),
                 let authorityType: AuthorityType = {
                     switch dict["authorityType"] as? String {
                     case "b2c": return .b2c
@@ -74,6 +74,8 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
 
             MsalAuth.broker = broker
             MsalAuth.authorityType = authorityType
+            MsalAuth.prefersEphemeralWebBrowserSession =
+                dict["prefersEphemeralWebBrowserSession"] as? Bool ?? false
             let authority = dict["authority"] as? String
             let redirectUri = dict["redirectUri"] as? String
 
@@ -170,9 +172,9 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
         // Sets broker availability. this is required to avoid error on PCA creation
         // when 'LSApplicationQueriesSchemes' is not defined in 'Info.plist'.
         switch MsalAuth.broker {
-        case "webView", "safariBrowser":
+        case .webView, .safariBrowser:
             MSALGlobalConfig.brokerAvailability = .none
-        default:
+        case .msAuthenticator:
             MSALGlobalConfig.brokerAvailability = .auto
         }
         
@@ -256,9 +258,10 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
             authPresentationViewController: viewController)
 
         if #available(iOS 13.0, *) {
-            webViewParameters.prefersEphemeralWebBrowserSession = true
+            webViewParameters.prefersEphemeralWebBrowserSession =
+                MsalAuth.prefersEphemeralWebBrowserSession
             switch MsalAuth.broker {
-            case "webView":
+            case .webView:
                 webViewParameters.webviewType = .wkWebView
                 
                 if let customWebViewConfig {
@@ -268,9 +271,9 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
                     
                     webViewParameters.customWebview = customWebviewController.getWebView()
                 }
-            case "safariBrowser":
+            case .safariBrowser:
                 webViewParameters.webviewType = .safariViewController
-            default:
+            case .msAuthenticator:
                 webViewParameters.webviewType = .default
             }
         }
@@ -471,8 +474,16 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
             return
         }
         
-        pca.getDeviceInformation(with: nil) { deviceInformation, _ in
-            result(deviceInformation?.deviceMode == .shared)
+        pca.getDeviceInformation(with: nil) { deviceInformation, error in
+            guard let deviceInformation else {
+                if let error = error as NSError? {
+                    self.setMsalError(error: error, result: result)
+                } else {
+                    result(false)
+                }
+                return
+            }
+            result(deviceInformation.deviceMode == .shared)
         }
     }
 }
@@ -483,11 +494,19 @@ extension MsalAuthPlugin {
     /// - Parameter authority: authority URL in string.
     /// - Returns: `MSALAuthority`.
     fileprivate func getMsalAuthority(authority: String) throws -> MSALAuthority {
+        // Empty or malformed strings give no URL; report it like PCA creation does.
+        guard let url = URL(string: authority) else {
+            throw NSError(
+                domain: "INVALID_AUTHORITY", code: 0,
+                userInfo: [
+                    NSLocalizedDescriptionKey: "invalid authority URL has been provided"
+                ])
+        }
         switch (MsalAuth.authorityType) {
             case .b2c:
-            return try MSALB2CAuthority(url: URL(string: authority)!)
+            return try MSALB2CAuthority(url: url)
         default:
-            return try MSALAuthority(url: URL(string: authority)!)
+            return try MSALAuthority(url: url)
         }
     }
     

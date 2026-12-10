@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart';
+
 import 'account.dart';
 
+@immutable
 final class AuthenticationResult {
   /// The access token requested.
   final String accessToken;
@@ -77,4 +80,31 @@ final class AuthenticationResult {
         'correlationId': correlationId,
         'account': account.toJson(),
       };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AuthenticationResult &&
+          other.accessToken == accessToken &&
+          other.authenticationScheme == authenticationScheme &&
+          other.expiresOn == expiresOn &&
+          other.idToken == idToken &&
+          other.authority == authority &&
+          other.tenantId == tenantId &&
+          listEquals(other.scopes, scopes) &&
+          other.correlationId == correlationId &&
+          other.account == account;
+
+  @override
+  int get hashCode => Object.hash(
+        accessToken,
+        authenticationScheme,
+        expiresOn,
+        idToken,
+        authority,
+        tenantId,
+        Object.hashAll(scopes),
+        correlationId,
+        account,
+      );
 }
