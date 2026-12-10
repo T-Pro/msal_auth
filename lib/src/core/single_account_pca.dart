@@ -47,8 +47,8 @@ class SingleAccountPca extends PublicClientApplication {
   /// sign out will be device wide.
   Future<bool> signOut() async {
     try {
-      final result = await kMethodChannel.invokeMethod('signOut');
-      return result;
+      final result = await kMethodChannel.invokeMethod<bool>('signOut');
+      return result ?? false;
     } on PlatformException catch (e) {
       throw e.convertToMsalException();
     }

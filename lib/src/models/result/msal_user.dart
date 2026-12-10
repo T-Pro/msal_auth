@@ -36,18 +36,18 @@ class MsalUser {
       displayName: json['name'] ?? '',
       accessToken: json['access_token'] ?? '',
       tokenCreatedAt: json['iat'] ?? '',
-      tokenExpiresOn: json['exp'] ?? '',
+      tokenExpiresOn: json['exp'] ?? 0,
       idToken: json['id_token'] ?? '',
     );
   }
 
   Map<String, dynamic>? toJson() => {
-        'username': username,
-        'displayName': displayName,
-        'accessToken': accessToken,
-        'tokenCreatedAt': tokenCreatedAt,
-        'tokenExpiresOn': tokenExpiresOn,
-        'idToken': idToken,
+        'preferred_username': username,
+        'name': displayName,
+        'access_token': accessToken,
+        'iat': tokenCreatedAt,
+        'exp': tokenExpiresOn,
+        'id_token': idToken,
       };
 
   @override

@@ -7,6 +7,11 @@
 - iOS/macOS: fixed PCA creation continuing after an invalid authority error.
 - iOS/macOS: fixed `getAccount` never returning the account.
 - Android: fixed `acquireTokenSilent` hanging when the account is not found, and crashing when the account lookup fails.
+- Fixed `MsalUser.fromJson` throwing a `TypeError` when `exp` is missing. `tokenExpiresOn` now defaults to `0`.
+- **Behaviour change:** `MsalUser.toJson` now writes the same keys that `fromJson` reads (`preferred_username`, `name`, `access_token`, `iat`, `exp`, `id_token`). It used to write `username`, `displayName`, `accessToken` and so on, so converting to JSON and back lost every field.
+- Fixed a `TypeError` instead of an `MsalException` when a native error leaves out a field: `grantedScopes` and `declinedScopes` for `DECLINED_SCOPE`, `errorCode` and `httpStatusCode` for `SERVICE_ERROR`, `errorCode` for `CLIENT_ERROR`, `argumentName` for `INVALID_ARGUMENT`, `activeBrokerPackageName` for `UNSUPPORTED_BROKER`, and `internalErrorCode` for `INTERNAL_ERROR`. Missing lists default to empty, strings to `''` and numbers to `0`.
+- `MultipleAccountPca.create` now throws an `MsalException` when building its arguments fails, the same as `SingleAccountPca.create`.
+- `signOut` and `removeAccount` now return `false` instead of throwing a `TypeError` when the platform returns `null`.
 
 ## 3.6.0
 - **Behaviour change (iOS/macOS):** the plugin no longer forces an ephemeral web browser session. Added `prefersEphemeralWebBrowserSession` to `AppleConfig`, defaulting to `false` to match native MSAL. The `ASWebAuthenticationSession` now shares Safari cookies (SSO for users already signed in to Microsoft), iOS shows the system "<App> Wants to Use 'microsoftonline.com' to Sign In" prompt, and the Microsoft Enterprise SSO plug-in can take part in the request (device-based Conditional Access). Apps that relied on the old forced-ephemeral behaviour must now pass `prefersEphemeralWebBrowserSession: true`.
