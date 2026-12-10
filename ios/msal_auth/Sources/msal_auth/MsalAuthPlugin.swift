@@ -1,5 +1,6 @@
 import Flutter
 import MSAL
+import WebKit
 import UIKit
 
 /// This is the main entry point for the Flutter plugin.
@@ -434,11 +435,21 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
                 return
             }
             
+            // MSAL signs personal accounts in through login.live.com.
+            let sessionHosts: [String] = [
+                currentAccount.environment, pca.configuration.authority.url.host, "login.live.com",
+            ].compactMap { $0 }
+
             pca.signout(
                 with: currentAccount, signoutParameters: MSALSignoutParameters()
             ) { success, error in
                 guard let error else {
-                    result(success)
+                    // Only the WKWebView broker keeps its cookies inside the app.
+                    guard success, MsalAuth.broker == .webView else {
+                        result(success)
+                        return
+                    }
+                    self.clearWebViewSession(hosts: sessionHosts) { result(success) }
                     return
                 }
 
@@ -446,6 +457,27 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
                     self.setMsalError(error: error, result: result)
                 }
             }
+        }
+    }
+
+    /// Deletes the sign-in cookies that MSAL's WKWebView keeps in the app's default data store.
+    /// MSAL's signout only removes tokens: with the cookies left, the next interactive
+    /// sign-in silently reuses the account that just signed out.
+    /// Only cookies sent to `hosts` are deleted, so other web views of the app keep their data.
+    func clearWebViewSession(hosts: [String], completion: @escaping () -> Void) {
+        let store = WKWebsiteDataStore.default().httpCookieStore
+        store.getAllCookies { cookies in
+            let group = DispatchGroup()
+            for cookie in cookies {
+                // A cookie domain can be a parent of the host, written with a leading dot.
+                let domain = cookie.domain.hasPrefix(".")
+                    ? String(cookie.domain.dropFirst()) : cookie.domain
+                guard hosts.contains(where: { $0 == domain || $0.hasSuffix("." + domain) })
+                else { continue }
+                group.enter()
+                store.delete(cookie) { group.leave() }
+            }
+            group.notify(queue: .main, execute: completion)
         }
     }
 

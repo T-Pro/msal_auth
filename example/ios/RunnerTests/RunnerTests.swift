@@ -1,5 +1,6 @@
 import Flutter
 import MSAL
+import WebKit
 import UIKit
 import XCTest
 
@@ -603,5 +604,37 @@ class RunnerTests: XCTestCase {
     let item = controller.view.subviews.compactMap { $0 as? UINavigationBar }.first?.items?.first
     XCTAssertNil(item?.title)
     XCTAssertNil(item?.rightBarButtonItems)
+  }
+
+  // MARK: - Web view session
+
+  /// `signOut` relies on this to stop the WKWebView from signing the same account back in.
+  func testClearWebViewSessionDeletesOnlyCookiesSentToTheGivenHosts() {
+    let store = WKWebsiteDataStore.default().httpCookieStore
+    func cookie(_ domain: String) -> HTTPCookie {
+      HTTPCookie(properties: [.domain: domain, .path: "/", .name: "msal_auth_test", .value: "1"])!
+    }
+    let kept = ["example.com", "sub.login.microsoftonline.com", "notmicrosoftonline.com"]
+    let deleted = ["login.microsoftonline.com", ".microsoftonline.com", ".login.live.com"]
+
+    let done = expectation(description: "cookies cleared")
+    var remaining: [String] = []
+    let stored = DispatchGroup()
+    for domain in kept + deleted {
+      stored.enter()
+      store.setCookie(cookie(domain)) { stored.leave() }
+    }
+    stored.notify(queue: .main) {
+      self.plugin.clearWebViewSession(hosts: ["login.microsoftonline.com", "login.live.com"]) {
+        store.getAllCookies { cookies in
+          remaining = cookies.filter { $0.name == "msal_auth_test" }.map(\.domain)
+          done.fulfill()
+        }
+      }
+    }
+    wait(for: [done], timeout: 10)
+
+    XCTAssertEqual(Set(remaining), Set(kept))
+    kept.forEach { store.delete(cookie($0)) }
   }
 }
