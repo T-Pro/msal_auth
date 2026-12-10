@@ -1,3 +1,13 @@
+## 3.7.0
+- Added optional `keychainSharingGroup` in `AppleConfig` for iOS/macOS. By default every app of the same Apple team shares one MSAL token cache, so apps with the same client ID see each other's accounts and `signOut()` in one app signs the user out of the others. Set a group that only your app declares in its entitlements to keep its cache private. Keeping it `null` preserves the existing behaviour.
+- Added optional `forceRefresh` in `acquireTokenSilent` to skip the cached access token, e.g. when an API rejects a token that has not expired yet. Defaults to `false`.
+- iOS/macOS: `acquireTokenSilent` and `signOut` now return the real MSAL error when the account lookup fails, instead of reporting it as `NO_CURRENT_ACCOUNT`.
+- **Behaviour change:** a `PCA_INIT` failure now throws `MsalPcaInitException` instead of the generic `MsalException`, and on iOS/macOS its message includes the MSAL reason.
+- Fixed a crash on MSAL error codes that are not mapped; they now reach Dart as an `MsalException`.
+- iOS/macOS: fixed PCA creation continuing after an invalid authority error.
+- iOS/macOS: fixed `getAccount` never returning the account.
+- Android: fixed `acquireTokenSilent` hanging when the account is not found, and crashing when the account lookup fails.
+
 ## 3.6.0
 - **Behaviour change (iOS/macOS):** the plugin no longer forces an ephemeral web browser session. Added `prefersEphemeralWebBrowserSession` to `AppleConfig`, defaulting to `false` to match native MSAL. The `ASWebAuthenticationSession` now shares Safari cookies (SSO for users already signed in to Microsoft), iOS shows the system "<App> Wants to Use 'microsoftonline.com' to Sign In" prompt, and the Microsoft Enterprise SSO plug-in can take part in the request (device-based Conditional Access). Apps that relied on the old forced-ephemeral behaviour must now pass `prefersEphemeralWebBrowserSession: true`.
 - Updated native MSAL SDK versions, pinned exactly: Android: `8.7.1` (was `8.3.+`) and iOS & macOS: `2.19.2` (was `2.14.1`).
