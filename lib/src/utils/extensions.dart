@@ -13,9 +13,8 @@ extension PlatformExceptionUtils on PlatformException {
       'USER_CANCEL' =>
         MsalUserCancelException(message: message, correlationId: correlationId),
       'DECLINED_SCOPE' => MsalDeclinedScopeException(
-          grantedScopes: (map['grantedScopes'] as List<dynamic>).cast<String>(),
-          declinedScopes:
-              (map['declinedScopes'] as List<dynamic>).cast<String>(),
+          grantedScopes: (map['grantedScopes'] as List? ?? []).cast<String>(),
+          declinedScopes: (map['declinedScopes'] as List? ?? []).cast<String>(),
           message: message,
           correlationId: correlationId,
         ),
@@ -35,31 +34,31 @@ extension PlatformExceptionUtils on PlatformException {
           correlationId: correlationId,
         ),
       'INVALID_ARGUMENT' => MsalArgumentException(
-          argumentName: map['argumentName'],
+          argumentName: map['argumentName'] ?? '',
           operationName: map['operationName'],
           message: message,
           correlationId: correlationId,
         ),
       'CLIENT_ERROR' => MsalClientException(
-          errorCode: map['errorCode'],
+          errorCode: map['errorCode'] ?? '',
           message: message,
           correlationId: correlationId,
         ),
       'SERVICE_ERROR' => MsalServiceException(
-          errorCode: map['errorCode'],
-          httpStatusCode: map['httpStatusCode'],
+          errorCode: map['errorCode'] ?? '',
+          httpStatusCode: map['httpStatusCode'] ?? 0,
           message: message,
           correlationId: correlationId,
         ),
       'UNSUPPORTED_BROKER' => MsalUnsupportedBrokerException(
-          activeBrokerPackageName: map['activeBrokerPackageName'],
+          activeBrokerPackageName: map['activeBrokerPackageName'] ?? '',
           message: message,
           correlationId: correlationId,
         ),
       'INTERNAL_ERROR' => MsalInternalException(
           message: message,
           correlationId: correlationId,
-          errorCode: map['internalErrorCode'],
+          errorCode: map['internalErrorCode'] ?? 0,
         ),
       'WORKPLACE_JOIN_REQUIRED' => MsalWorkplaceJoinRequiredException(
           message: message,
@@ -72,6 +71,7 @@ extension PlatformExceptionUtils on PlatformException {
           correlationId: correlationId,
         ),
       'NO_CURRENT_ACCOUNT' => MsalNoCurrentAccountException(message: message),
+      'PCA_INIT' => MsalPcaInitException(message: message),
       _ => MsalException(message: message, correlationId: correlationId),
     };
   }

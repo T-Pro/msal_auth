@@ -16,13 +16,13 @@ class MultipleAccountPca extends PublicClientApplication {
     /// Apple configuration, required for iOS & MacOS platform.
     AppleConfig? appleConfig,
   }) async {
-    final arguments = await Utils.createPcaArguments(
-      clientId: clientId,
-      singleAccount: false,
-      androidConfig: androidConfig,
-      appleConfig: appleConfig,
-    );
     try {
+      final arguments = await Utils.createPcaArguments(
+        clientId: clientId,
+        singleAccount: false,
+        androidConfig: androidConfig,
+        appleConfig: appleConfig,
+      );
       await kMethodChannel.invokeMethod('createMultipleAccountPca', arguments);
       return MultipleAccountPca._create();
     } on PlatformException catch (e) {
@@ -62,8 +62,8 @@ class MultipleAccountPca extends PublicClientApplication {
   Future<bool> removeAccount({required String identifier}) async {
     try {
       final result =
-          await kMethodChannel.invokeMethod('removeAccount', identifier);
-      return result;
+          await kMethodChannel.invokeMethod<bool>('removeAccount', identifier);
+      return result ?? false;
     } on PlatformException catch (e) {
       throw e.convertToMsalException();
     }
