@@ -78,12 +78,12 @@ void main() {
           'MsalWorkplaceJoinRequiredException { message: m, correlationId: c }',
     };
 
-    cases.forEach((exception, expected) {
+    for (final MapEntry(key: exception, value: expected) in cases.entries) {
       test(exception.runtimeType.toString(), () {
         expect(exception.toString(), expected);
         expect(exception, isA<Exception>());
       });
-    });
+    }
 
     test('MsalException correlationId defaults to null', () {
       expect(MsalException(message: 'm').correlationId, isNull);
@@ -226,13 +226,13 @@ void main() {
       'INSUFFICIENT_DEVICE_STRENGTH':
           isA<MsalInsufficientDeviceStrengthException>(),
     };
-    simple.forEach((code, matcher) {
+    for (final MapEntry(key: code, value: matcher) in simple.entries) {
       test(code, () {
         final e = convert(code, base);
         expect(e, matcher);
         expect(e.correlationId, 'c');
       });
-    });
+    }
 
     test('NO_CURRENT_ACCOUNT drops correlationId', () {
       final e = convert('NO_CURRENT_ACCOUNT', base);
