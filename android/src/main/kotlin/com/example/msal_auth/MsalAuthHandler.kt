@@ -63,7 +63,7 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
                     "create" -> Prompt.CREATE
                     else -> Prompt.WHEN_REQUIRED
                 }
-                Thread { acquireToken(scopes, prompt, loginHint, authority, result) }.start()
+                runOnBackgroundThread(result) { acquireToken(scopes, prompt, loginHint, authority, result) }
             }
 
             "acquireTokenSilent" -> {
@@ -157,6 +157,11 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
             return
         }
 
+        if (!msal.isActivityAttached()) {
+            result.error("UI_UNAVAILABLE", "Cannot present authentication UI. No activity is attached.", null)
+            return
+        }
+
         msal.activity.let {
             val builder = AcquireTokenParameters.Builder()
             builder.startAuthorizationFromActivity(it)
@@ -212,7 +217,11 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
                 }
             }
         } else if (msal.iMultipleAccountPca != null) {
-            msal.iMultipleAccountPca!!.getAccount(identifier!!)?.let { account ->
+            if (identifier == null) {
+                result.error("INVALID_DATA", "Invalid data has been provided on method acquireTokenSilent.", null)
+                return
+            }
+            msal.iMultipleAccountPca!!.getAccount(identifier)?.let { account ->
                 val builder = AcquireTokenSilentParameters.Builder()
                 builder.withScopes(scopes.toList())
                     .forAccount(account)
@@ -231,12 +240,10 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
      * @param result the result of the method call.
      */
     private fun getCurrentAccount(result: MethodChannel.Result) {
-        if (!msal.isPcaInitialized()) {
-            setPcaInitError("currentAccount", result)
-            return
-        }
+        // Also covers a PCA created in the other account mode.
+        val pca = msal.iSingleAccountPca ?: return setPcaInitError("currentAccount", result)
 
-        msal.iSingleAccountPca?.getCurrentAccountAsync(msal.currentAccountCallback(result))
+        pca.getCurrentAccountAsync(msal.currentAccountCallback(result))
     }
 
     /**
@@ -245,12 +252,10 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
      * @param result the result of the method call.
      */
     private fun signOut(result: MethodChannel.Result) {
-        if (!msal.isPcaInitialized()) {
-            setPcaInitError("signOut", result)
-            return
-        }
+        // Also covers a PCA created in the other account mode.
+        val pca = msal.iSingleAccountPca ?: return setPcaInitError("signOut", result)
 
-        msal.iSingleAccountPca?.signOut(msal.signOutCallback(result))
+        pca.signOut(msal.signOutCallback(result))
     }
 
     /**
@@ -260,12 +265,10 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
      * @param result the result of the method call.
      */
     private fun getAccount(identifier: String, result: MethodChannel.Result) {
-        if (!msal.isPcaInitialized()) {
-            setPcaInitError("getAccount", result)
-            return
-        }
+        // Also covers a PCA created in the other account mode.
+        val pca = msal.iMultipleAccountPca ?: return setPcaInitError("getAccount", result)
 
-        msal.iMultipleAccountPca?.getAccount(identifier, msal.accountCallback(result))
+        pca.getAccount(identifier, msal.accountCallback(result))
     }
 
     /**
@@ -274,12 +277,10 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
      * @param result the result of the method call.
      */
     private fun getAccounts(result: MethodChannel.Result) {
-        if (!msal.isPcaInitialized()) {
-            setPcaInitError("getAccounts", result)
-            return
-        }
+        // Also covers a PCA created in the other account mode.
+        val pca = msal.iMultipleAccountPca ?: return setPcaInitError("getAccounts", result)
 
-        msal.iMultipleAccountPca?.getAccounts(msal.loadAccountsCallback(result))
+        pca.getAccounts(msal.loadAccountsCallback(result))
     }
 
     /**
@@ -289,13 +290,11 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
      * @param result the result of the method call.
      */
     private fun removeAccount(identifier: String, result: MethodChannel.Result) {
-        if (!msal.isPcaInitialized()) {
-            setPcaInitError("removeAccount", result)
-            return
-        }
+        // Also covers a PCA created in the other account mode.
+        val pca = msal.iMultipleAccountPca ?: return setPcaInitError("removeAccount", result)
 
-        val account = msal.iMultipleAccountPca?.getAccount(identifier)
-        msal.iMultipleAccountPca?.removeAccount(account, msal.removeAccountCallback(result))
+        val account = pca.getAccount(identifier)
+        pca.removeAccount(account, msal.removeAccountCallback(result))
     }
 
     /**
@@ -325,6 +324,8 @@ class MsalAuthHandler(private val msal: MsalAuth) : MethodChannel.MethodCallHand
                 block()
             } catch (exception: MsalException) {
                 msal.setMsalException(exception, result)
+            } catch (exception: InterruptedException) {
+                result.error("INTERRUPTED", exception.localizedMessage, null)
             }
         }.start()
     }

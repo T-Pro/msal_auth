@@ -1,4 +1,9 @@
 analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - macos/**
 linter:
   rules:
     - always_declare_return_types
