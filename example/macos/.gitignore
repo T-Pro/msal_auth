@@ -5,6 +5,3 @@
 # Xcode-related
 **/dgph
 **/xcuserdata/
-
-# SPM related
-Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
