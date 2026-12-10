@@ -51,6 +51,11 @@ class MsalAuth(internal val context: Context) {
     internal fun isPcaInitialized(): Boolean = ::iPublicClientApplication.isInitialized
 
     /**
+     * Checks if an activity is attached.
+     */
+    internal fun isActivityAttached(): Boolean = ::activity.isInitialized
+
+    /**
      * Gets the account mode of the public client application.
      */
     internal fun getAccountMode(): AccountMode = iPublicClientApplication.configuration.accountMode
@@ -62,6 +67,7 @@ class MsalAuth(internal val context: Context) {
         return object : ISingleAccountApplicationCreatedListener {
             override fun onCreated(application: ISingleAccountPublicClientApplication) {
                 iSingleAccountPca = application
+                iMultipleAccountPca = null
                 iPublicClientApplication = application
                 result.success(true)
             }
@@ -79,6 +85,7 @@ class MsalAuth(internal val context: Context) {
         return object : IMultipleAccountApplicationCreatedListener {
             override fun onCreated(application: IMultipleAccountPublicClientApplication) {
                 iMultipleAccountPca = application
+                iSingleAccountPca = null
                 iPublicClientApplication = application
                 result.success(true)
             }

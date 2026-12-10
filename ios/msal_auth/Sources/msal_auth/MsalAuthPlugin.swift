@@ -72,9 +72,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
                 return
             }
 
-            MsalAuth.broker = broker
-            MsalAuth.authorityType = authorityType
-            MsalAuth.prefersEphemeralWebBrowserSession =
+            let prefersEphemeralWebBrowserSession =
                 dict["prefersEphemeralWebBrowserSession"] as? Bool ?? false
             let authority = dict["authority"] as? String
             let redirectUri = dict["redirectUri"] as? String
@@ -83,7 +81,9 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
             createPublicClientApplication(
                 pcaType: pcaType,
                 clientId: clientId, authority: authority,
+                broker: broker,
                 authorityType: authorityType,
+                prefersEphemeralWebBrowserSession: prefersEphemeralWebBrowserSession,
                 redirectUri: redirectUri,
                 keychainSharingGroup: keychainSharingGroup,
                 result: result)
@@ -165,21 +165,29 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
     ///   - pcaType: Public client application type.
     ///   - clientId: Client ID from Azure Portal.
     ///   - authority: Authority URL.
+    ///   - broker: Broker type.
     ///   - authorityType: Authority type.
+    ///   - prefersEphemeralWebBrowserSession: Whether to use an ephemeral web browser session.
     ///   - redirectUri: Redirect URI. When nil, MSAL derives the default.
     ///   - keychainSharingGroup: Keychain group of the token cache. When nil, MSAL uses its default group.
     ///   - result: Result of the method call.
     private func createPublicClientApplication(
         pcaType: PublicClientApplicationType,
         clientId: String, authority: String?,
+        broker: Broker,
         authorityType: AuthorityType,
+        prefersEphemeralWebBrowserSession: Bool,
         redirectUri: String?,
         keychainSharingGroup: String?,
         result: @escaping FlutterResult
     ) {
         // Sets broker availability. this is required to avoid error on PCA creation
         // when 'LSApplicationQueriesSchemes' is not defined in 'Info.plist'.
-        switch MsalAuth.broker {
+        // MSAL also reads it per request, so a failed creation restores the previous value.
+        let previousBrokerAvailability = MSALGlobalConfig.brokerAvailability
+        var created = false
+        defer { if !created { MSALGlobalConfig.brokerAvailability = previousBrokerAvailability } }
+        switch broker {
         case .webView, .safariBrowser:
             MSALGlobalConfig.brokerAvailability = .none
         case .msAuthenticator:
@@ -189,7 +197,10 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
         var pcaConfig: MSALPublicClientApplicationConfig!
 
         if authority != nil {
-            guard let authorityUrl = URL(string: authority!) else {
+            // MSALB2CAuthority accepts http URLs, so require https here.
+            guard let authorityUrl = URL(string: authority!),
+                authorityType != .b2c || authorityUrl.scheme?.lowercased() == "https"
+            else {
                 result(
                     FlutterError(
                         code: "INVALID_AUTHORITY",
@@ -231,6 +242,10 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
             // We will only have a public client application object. Apple MSAL does not have specific class for different account mode (Single & multiple). So we just assigned type that we receives from Dart and then call methods as per the type.
             MsalAuth.publicClientApplication = application
             MsalAuth.pcaType = pcaType
+            MsalAuth.broker = broker
+            MsalAuth.authorityType = authorityType
+            MsalAuth.prefersEphemeralWebBrowserSession = prefersEphemeralWebBrowserSession
+            created = true
             result(true)
         } catch let error as NSError {
             // Sets initialization error. This is a custom exception created at Dart side.
@@ -312,7 +327,10 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
             completionBlock: { (msalresult, error) in
                 guard let msalResult = msalresult else {
 
-                    guard let error = error as NSError? else { return }
+                    guard let error = error as NSError? else {
+                        self.setNoResultError(result: result)
+                        return
+                    }
 
                     self.setMsalError(error: error, result: result)
 
@@ -354,11 +372,13 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
             return
         }
         
-        guard let account = getAccount(identifier: identifier!) else {
-            setNoCurrentAccountError(result: result)
+        guard let identifier else {
+            setInternalError(methodName: "acquireTokenSilent", result: result)
             return
         }
-        
+
+        guard let account = getAccount(identifier: identifier, result: result) else { return }
+
         executeSilentRequest(pca: pca, account: account, scopes: scopes, authority: authority, forceRefresh: forceRefresh, result: result)
     }
 
@@ -446,6 +466,13 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
 
         do {
             return try pca.account(forIdentifier: identifier)
+        } catch let error as NSError where error.domain == "Foundation._GenericObjCError" {
+            // MSAL returns nil without an error when the account is not found; Swift bridges that to this nilError.
+            // shortcut: matches Swift's private error domain by name; revisit if a Swift update renames it.
+            if result != nil {
+                setNoCurrentAccountError(result: result!)
+            }
+            return nil
         } catch let error as NSError {
             if result != nil {
                 setMsalError(error: error, result: result!)
@@ -477,12 +504,12 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
     private func removeAccount(
         identifier: String, result: @escaping FlutterResult
     ) {
-        let account = getAccount(identifier: identifier)
-
-        guard let account else {
-            setNoCurrentAccountError(result: result)
+        guard MsalAuth.publicClientApplication != nil else {
+            setPcaInitError(methodName: "removeAccount", result: result)
             return
         }
+
+        guard let account = getAccount(identifier: identifier, result: result) else { return }
 
         do {
             try MsalAuth.publicClientApplication.remove(account)
@@ -517,9 +544,11 @@ extension MsalAuthPlugin {
     /// Returns the object of MSAL Authority based on the authority type.
     /// - Parameter authority: authority URL in string.
     /// - Returns: `MSALAuthority`.
-    fileprivate func getMsalAuthority(authority: String) throws -> MSALAuthority {
+    func getMsalAuthority(authority: String) throws -> MSALAuthority {
         // Empty or malformed strings give no URL; report it like PCA creation does.
-        guard let url = URL(string: authority) else {
+        guard let url = URL(string: authority),
+            MsalAuth.authorityType != .b2c || url.scheme?.lowercased() == "https"
+        else {
             throw NSError(
                 domain: "INVALID_AUTHORITY", code: 0,
                 userInfo: [
@@ -564,7 +593,10 @@ extension MsalAuthPlugin {
 
         pca.acquireTokenSilent(with: silentParams) { msalResult, error in
             guard let msalResult else {
-                guard let error = error as NSError? else { return }
+                guard let error = error as NSError? else {
+                    self.setNoResultError(result: result)
+                    return
+                }
                 self.setMsalError(error: error, result: result)
                 return
             }
@@ -575,12 +607,13 @@ extension MsalAuthPlugin {
     /// Returns auth result dictionary. used to set result to Dart.
     /// - Parameter authResult: Auth result.
     /// - Returns: Auth result dictionary.
-    fileprivate func getAuthResult(_ authResult: MSALResult) -> [String: Any] {
+    func getAuthResult(_ authResult: MSALResult) -> [String: Any] {
         var authResultDic = [String: Any]()
         authResultDic["accessToken"] = authResult.accessToken
         authResultDic["authenticationScheme"] = authResult.authenticationScheme
+        // MSAL may omit the expiry; send 0 (1970) instead of crashing. The plugin never checks expiresOn itself.
         authResultDic["expiresOn"] = Int(
-            authResult.expiresOn!.timeIntervalSince1970 * 1000.0)
+            (authResult.expiresOn?.timeIntervalSince1970 ?? 0) * 1000.0)
         authResultDic["idToken"] = authResult.idToken
         authResultDic["authority"] = authResult.authority.url.absoluteString
         authResultDic["tenantId"] = authResult.tenantProfile.tenantId
@@ -594,7 +627,7 @@ extension MsalAuthPlugin {
     /// Returns current account dictionary.
     /// - Parameter account: Current account.
     /// - Returns: Current account dictionary.
-    fileprivate func getCurrentAccountDic(_ account: MSALAccount) -> [String:
+    func getCurrentAccountDic(_ account: MSALAccount) -> [String:
         Any]
     {
         var accountDic = [String: Any]()
@@ -646,11 +679,21 @@ extension MsalAuthPlugin {
                 details: nil))
     }
 
+    /// Sets error to result when MSAL returns neither a result nor an error, so the Dart future does not hang.
+    /// - Parameter result: Result of the method call.
+    fileprivate func setNoResultError(result: @escaping FlutterResult) {
+        result(
+            FlutterError(
+                code: "INTERNAL_ERROR",
+                message: "MSAL returned neither a result nor an error.",
+                details: nil))
+    }
+
     /// Common MSAL error handling function that returns error to Dart.
     /// - Parameters:
     ///   - error: MSAL error.
     ///   - result: Result of the method call.
-    fileprivate func setMsalError(
+    func setMsalError(
         error: NSError, result: @escaping FlutterResult
     ) {
         var flutterErrorCode: String!
@@ -672,9 +715,12 @@ extension MsalAuthPlugin {
                 errorDetails["declinedScopes"] = error.userInfo[MSALDeclinedScopesKey]
             case .serverProtectionPoliciesRequired:
                 flutterErrorCode = "PROTECTION_POLICY_REQUIRED"
+                errorDetails["accountUpn"] = error.userInfo[MSALDisplayableUserIdKey]
+                errorDetails["accountUserId"] = error.userInfo[MSALHomeAccountIdKey]
             case .interactionRequired:
                 flutterErrorCode = "UI_REQUIRED"
                 errorDetails["oauthError"] = error.userInfo[MSALOAuthErrorKey]
+                errorDetails["oauthSubErrorCode"] = error.userInfo[MSALOAuthSubErrorKey]
                 errorDetails["oauthErrorDescription"] = error.userInfo[MSALOAuthSubErrorDescriptionKey]
             case .internal:
                 flutterErrorCode = "INTERNAL_ERROR"
@@ -683,6 +729,7 @@ extension MsalAuthPlugin {
                 flutterErrorCode = "WORKPLACE_JOIN_REQUIRED"
             case .serverError:
                 flutterErrorCode = "SERVER_ERROR"
+                errorDetails["httpStatusCode"] = (error.userInfo[MSALHTTPResponseCodeKey] as? String).flatMap { Int($0) }
             case .insufficientDeviceStrength:
                 flutterErrorCode = "INSUFFICIENT_DEVICE_STRENGTH"
             default:
