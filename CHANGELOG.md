@@ -1,4 +1,5 @@
 ## Unreleased
+- Android: migrated the build to built-in Kotlin (AGP 9). The plugin no longer applies the Kotlin Gradle Plugin (KGP) on AGP 9 and later, which removes the `plugins that apply Kotlin Gradle Plugin` warning printed since Flutter 3.44 and keeps the plugin building once Flutter drops its KGP compatibility shim. Ported from [nayanAubie/msal_auth#152](https://github.com/nayanAubie/msal_auth/pull/152).
 - iOS/macOS: `acquireTokenSilent` in multiple account mode now throws an `MsalException` (`INVALID_DATA`) when no account identifier is given, instead of crashing the app.
 - iOS/macOS: `acquireTokenSilent` and `removeAccount` in multiple account mode now return the real MSAL error when the account lookup fails, instead of reporting it as `NO_CURRENT_ACCOUNT`. `getAccount` now throws `MsalNoCurrentAccountException` when the account is not found.
 - iOS/macOS: `removeAccount` now throws `MsalPcaInitException` when called before the PCA is created, instead of `MsalNoCurrentAccountException`.
