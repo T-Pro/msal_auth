@@ -2,30 +2,11 @@
 
 > ## What changed since 3.5.3
 >
-> Full details in the [CHANGELOG](CHANGELOG.md).
+> - **3.8.0:** `signOut` on iOS/macOS lets the user switch accounts ([#131](https://github.com/nayanAubie/msal_auth/issues/131)). Android builds with built-in Kotlin (AGP 9). Many native crashes and hangs now throw an `MsalException`.
+> - **3.7.0:** new `keychainSharingGroup` and `forceRefresh` options. **Behaviour change:** `PCA_INIT` throws `MsalPcaInitException`.
+> - **3.6.0:** **requires iOS 17 and macOS 14.** **Behaviour change:** the web session is no longer ephemeral by default. Android can be configured from Dart.
 >
-> **3.8.0**
-> - iOS/macOS: `signOut` now clears the Microsoft sign-in cookies of the in-app web view, so the user can switch accounts after signing out ([#131](https://github.com/nayanAubie/msal_auth/issues/131)). This covers `Broker.webView` on iOS and every sign-in on macOS. With `Broker.safariBrowser` or `Broker.msAuthenticator`, pass `prompt: Prompt.login` or `Prompt.selectAccount` instead.
-> - Android: the build uses built-in Kotlin on AGP 9 and later, which removes the Kotlin Gradle Plugin warning printed since Flutter 3.44.
-> - Many native crashes and hangs are fixed. Missing account identifiers, unattached activities, tokens without an expiry date and empty MSAL responses now throw an `MsalException` instead.
-> - iOS/macOS: errors are more precise. Real account lookup errors are returned instead of `NO_CURRENT_ACCOUNT`, `MsalUiRequiredException` carries `oauthSubErrorCode`, and `httpStatusCode` is a number.
-> - Android: calling a single account method on a multiple account PCA, or the reverse, throws `MsalPcaInitException` instead of never completing.
->
-> **3.7.0**
-> - New `keychainSharingGroup` in `AppleConfig` keeps the iOS/macOS token cache private to your app.
-> - New `forceRefresh` in `acquireTokenSilent` skips the cached access token.
-> - **Behaviour change:** a `PCA_INIT` failure throws `MsalPcaInitException` instead of `MsalException`.
-> - **Behaviour change:** `MsalUser.toJson` writes the same keys that `fromJson` reads.
-> - Errors with missing fields, and unmapped MSAL error codes, reach Dart as an `MsalException` instead of a `TypeError` or a crash.
->
-> **3.6.0**
-> - **Minimum platform change:** iOS 17.0 and macOS 14.0, required by native MSAL 2.15.0 and later.
-> - **Behaviour change (iOS/macOS):** the web browser session is no longer forced to be ephemeral. Pass `prefersEphemeralWebBrowserSession: true` in `AppleConfig` to keep the old behaviour.
-> - Native MSAL pinned to Android `8.7.1` and iOS/macOS `2.19.2`.
-> - Android: the JSON config file is optional. Configure MSAL from Dart with `AndroidConfig.config`. `account_mode` is set by the plugin.
-> - Config, account and result classes have `==`, `hashCode` and `const` constructors.
-
-Microsoft Authentication 🔐 Library for Flutter.
+> Details in the [CHANGELOG](CHANGELOG.md).
 
 `msal_auth` plugin provides Microsoft authentication in Android and iOS devices using native MSAL library. This is very straightforward and easy to use.
 
