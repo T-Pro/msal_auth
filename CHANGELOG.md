@@ -5,8 +5,10 @@
 - iOS/macOS: `MsalUiRequiredException` now carries `oauthSubErrorCode`, and `SERVER_ERROR` details now include `httpStatusCode` when MSAL provides it.
 - iOS/macOS: a B2C `authority` that is not `https` is now rejected with `INVALID_AUTHORITY`.
 - iOS/macOS: `acquireToken` and `acquireTokenSilent` no longer hang when MSAL returns neither a result nor an error; they throw `MsalInternalException`.
-- iOS/macOS: a token result without an expiry date no longer crashes the app; `expiresOn` is then reported as `0`, so the token counts as expired.
+- iOS/macOS: a token result without an expiry date no longer crashes the app; `expiresOn` is then reported as `0` (1970). The plugin itself never checks `expiresOn`; an app that does will see the token as expired.
 - iOS/macOS: `httpStatusCode` in error details is now sent as a number instead of text.
+- iOS/macOS: a failed `create*` call no longer changes the broker, authority type or ephemeral-session settings of the PCA that already exists.
+- iOS/macOS: `MsalProtectionPolicyRequiredException` now carries `accountUpn` and `accountUserId` (MSAL's home account id, `uid.utid`). `tenantId` and `authorityUrl` stay `null` because MSAL does not provide them.
 - Android: `acquireTokenSilent` in multiple account mode now throws an `MsalException` (`INVALID_DATA`) when no account identifier is given, instead of crashing the app.
 - Android: calling a single account method on a multiple account PCA, or the reverse, now throws `MsalPcaInitException` instead of never completing.
 - Android: creating a PCA in one account mode now clears the PCA of the other mode, so `acquireTokenSilent` no longer uses a stale one.

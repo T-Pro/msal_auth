@@ -298,6 +298,33 @@ class RunnerTests: XCTestCase {
     XCTAssertNil(MsalAuth.publicClientApplication)
   }
 
+  func testFailedCreateKeepsPreviousSettings() {
+    createPca(
+      "createSingleAccountPca",
+      ["broker": "webView", "authorityType": "aad", "prefersEphemeralWebBrowserSession": false])
+    let pca = MsalAuth.publicClientApplication
+    assertError(
+      invoke(
+        "createMultipleAccountPca",
+        pcaArgs([
+          "authority": "", "broker": "safariBrowser", "authorityType": "b2c",
+          "prefersEphemeralWebBrowserSession": true,
+        ])),
+      code: "INVALID_AUTHORITY")
+    XCTAssertTrue(MsalAuth.publicClientApplication === pca)
+    XCTAssertEqual(MsalAuth.pcaType, .single)
+    XCTAssertEqual(MsalAuth.broker, .webView)
+    XCTAssertEqual(MsalAuth.authorityType, .aad)
+    XCTAssertFalse(MsalAuth.prefersEphemeralWebBrowserSession)
+    XCTAssertEqual(MSALGlobalConfig.brokerAvailability, .none)
+    // A failure later in creation (PCA_INIT) must restore it as well.
+    createPca("createSingleAccountPca", ["broker": "msAuthenticator"])
+    assertError(
+      invoke("createSingleAccountPca", pcaArgs(["clientId": "", "broker": "webView"])),
+      code: "PCA_INIT")
+    XCTAssertEqual(MSALGlobalConfig.brokerAvailability, .auto)
+  }
+
   func testInvalidClientIdReturnsPcaInit() {
     // An empty client id is rejected by MSALPublicClientApplication init.
     let value = invoke("createSingleAccountPca", pcaArgs(["clientId": ""]))
@@ -445,6 +472,19 @@ class RunnerTests: XCTestCase {
     XCTAssertEqual(details?["oauthError"] as? String, "invalid_grant")
     XCTAssertEqual(details?["oauthErrorDescription"] as? String, "sub description")
     XCTAssertEqual(details?["oauthSubErrorCode"] as? String, "basic_action")
+  }
+
+  func testProtectionPolicyRequiredDetails() {
+    let error = mapError(
+      msalError(.serverProtectionPoliciesRequired, [
+        MSALDisplayableUserIdKey: "user@contoso.com",
+        MSALHomeAccountIdKey: "uid.utid",
+      ]))
+    let details = error.details as? [String: Any]
+    XCTAssertEqual(details?["accountUpn"] as? String, "user@contoso.com")
+    XCTAssertEqual(details?["accountUserId"] as? String, "uid.utid")
+    XCTAssertNil(details?["tenantId"])
+    XCTAssertNil(details?["authorityUrl"])
   }
 
   func testServerErrorDetails() {

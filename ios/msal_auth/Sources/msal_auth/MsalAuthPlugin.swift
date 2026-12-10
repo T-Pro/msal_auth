@@ -72,9 +72,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
                 return
             }
 
-            MsalAuth.broker = broker
-            MsalAuth.authorityType = authorityType
-            MsalAuth.prefersEphemeralWebBrowserSession =
+            let prefersEphemeralWebBrowserSession =
                 dict["prefersEphemeralWebBrowserSession"] as? Bool ?? false
             let authority = dict["authority"] as? String
             let redirectUri = dict["redirectUri"] as? String
@@ -83,7 +81,9 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
             createPublicClientApplication(
                 pcaType: pcaType,
                 clientId: clientId, authority: authority,
+                broker: broker,
                 authorityType: authorityType,
+                prefersEphemeralWebBrowserSession: prefersEphemeralWebBrowserSession,
                 redirectUri: redirectUri,
                 keychainSharingGroup: keychainSharingGroup,
                 result: result)
@@ -165,21 +165,29 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
     ///   - pcaType: Public client application type.
     ///   - clientId: Client ID from Azure Portal.
     ///   - authority: Authority URL.
+    ///   - broker: Broker type.
     ///   - authorityType: Authority type.
+    ///   - prefersEphemeralWebBrowserSession: Whether to use an ephemeral web browser session.
     ///   - redirectUri: Redirect URI. When nil, MSAL derives the default.
     ///   - keychainSharingGroup: Keychain group of the token cache. When nil, MSAL uses its default group.
     ///   - result: Result of the method call.
     private func createPublicClientApplication(
         pcaType: PublicClientApplicationType,
         clientId: String, authority: String?,
+        broker: Broker,
         authorityType: AuthorityType,
+        prefersEphemeralWebBrowserSession: Bool,
         redirectUri: String?,
         keychainSharingGroup: String?,
         result: @escaping FlutterResult
     ) {
         // Sets broker availability. this is required to avoid error on PCA creation
         // when 'LSApplicationQueriesSchemes' is not defined in 'Info.plist'.
-        switch MsalAuth.broker {
+        // MSAL also reads it per request, so a failed creation restores the previous value.
+        let previousBrokerAvailability = MSALGlobalConfig.brokerAvailability
+        var created = false
+        defer { if !created { MSALGlobalConfig.brokerAvailability = previousBrokerAvailability } }
+        switch broker {
         case .webView, .safariBrowser:
             MSALGlobalConfig.brokerAvailability = .none
         case .msAuthenticator:
@@ -234,6 +242,10 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
             // We will only have a public client application object. Apple MSAL does not have specific class for different account mode (Single & multiple). So we just assigned type that we receives from Dart and then call methods as per the type.
             MsalAuth.publicClientApplication = application
             MsalAuth.pcaType = pcaType
+            MsalAuth.broker = broker
+            MsalAuth.authorityType = authorityType
+            MsalAuth.prefersEphemeralWebBrowserSession = prefersEphemeralWebBrowserSession
+            created = true
             result(true)
         } catch let error as NSError {
             // Sets initialization error. This is a custom exception created at Dart side.
@@ -599,7 +611,7 @@ extension MsalAuthPlugin {
         var authResultDic = [String: Any]()
         authResultDic["accessToken"] = authResult.accessToken
         authResultDic["authenticationScheme"] = authResult.authenticationScheme
-        // MSAL may omit the expiry; 0 makes Dart treat the token as expired instead of crashing here.
+        // MSAL may omit the expiry; send 0 (1970) instead of crashing. The plugin never checks expiresOn itself.
         authResultDic["expiresOn"] = Int(
             (authResult.expiresOn?.timeIntervalSince1970 ?? 0) * 1000.0)
         authResultDic["idToken"] = authResult.idToken
@@ -703,6 +715,8 @@ extension MsalAuthPlugin {
                 errorDetails["declinedScopes"] = error.userInfo[MSALDeclinedScopesKey]
             case .serverProtectionPoliciesRequired:
                 flutterErrorCode = "PROTECTION_POLICY_REQUIRED"
+                errorDetails["accountUpn"] = error.userInfo[MSALDisplayableUserIdKey]
+                errorDetails["accountUserId"] = error.userInfo[MSALHomeAccountIdKey]
             case .interactionRequired:
                 flutterErrorCode = "UI_REQUIRED"
                 errorDetails["oauthError"] = error.userInfo[MSALOAuthErrorKey]

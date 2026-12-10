@@ -392,8 +392,12 @@ Typically, this method should be called when the `accessToken` expires. It uses 
 
 The app can store the `expiresOn` value of the `AuthenticationResult` in the preferences and check the following condition before using the `accessToken`:
 
+> **Warning:** never trust the device clock when you check `expiresOn` or a token's time claims (`exp`, `iat`, `nbf`). Device clocks drift and users can change them, so `DateTime.now()` can treat a valid token as expired, or an expired one as valid. Compare against a time synced with an NTP server instead, for example `NTP.now()` from the [`ntp`] package, or a time returned by your own server. MSAL's own cache check in `acquireTokenSilent` also relies on the device clock. If an API rejects a token as expired, call `acquireTokenSilent` with `forceRefresh: true`.
+
 ```Dart
-if (expiresOn.isBefore(DateTime.now())) {
+// Time synced with an NTP server, not the device clock.
+final now = await NTP.now();
+if (expiresOn.isBefore(now)) {
   final authResult = await publicClientApplication.acquireTokenSilent(
     scopes: <String>[], // List of string same as "acquireToken()"
     identifier: 'Account Identifier, required for multiple account mode',
@@ -461,6 +465,7 @@ See the [`example README`] for detailed setup instructions.
 
 
 [Azure Portal]: https://portal.azure.com/
+[`ntp`]: https://pub.dev/packages/ntp
 [Build and release an Android app]: https://docs.flutter.dev/deployment/android
 [Android App Optimization]: https://developer.android.com/topic/performance/app-optimization/enable-app-optimization
 [Microsoft default configuration file]: https://learn.microsoft.com/en-in/entra/identity-platform/msal-configuration#the-default-msal-configuration-file

@@ -171,26 +171,24 @@ class RunnerTests: XCTestCase {
     XCTAssertNil(MsalAuth.publicClientApplication)
   }
 
-  func testArgumentParsingSetsGlobalState() {
-    invoke(
-      "createSingleAccountPca",
-      ["clientId": clientId, "authority": "", "authorityType": "b2c",
-       "prefersEphemeralWebBrowserSession": true, "broker": "webView"])
-    XCTAssertEqual(MsalAuth.authorityType, .b2c)
+  func testFailedCreateKeepsPreviousSettings() throws {
+    try createPca(extra: ["prefersEphemeralWebBrowserSession": true, "broker": "webView"])
+    let pca = MsalAuth.publicClientApplication
+    XCTAssertEqual(MsalAuth.authorityType, .aad)
     XCTAssertTrue(MsalAuth.prefersEphemeralWebBrowserSession)
     XCTAssertEqual(MSALGlobalConfig.brokerAvailability, .none)
 
-    invoke(
-      "createSingleAccountPca",
-      ["clientId": clientId, "authority": "", "authorityType": "other", "broker": "safariBrowser"])
+    assertError(
+      invoke(
+        "createMultipleAccountPca",
+        ["clientId": clientId, "authority": "", "authorityType": "b2c",
+         "prefersEphemeralWebBrowserSession": false, "broker": "msAuthenticator"]),
+      "INVALID_AUTHORITY")
+    XCTAssertTrue(MsalAuth.publicClientApplication === pca)
+    XCTAssertEqual(MsalAuth.pcaType, .single)
     XCTAssertEqual(MsalAuth.authorityType, .aad)
-    XCTAssertFalse(MsalAuth.prefersEphemeralWebBrowserSession)
+    XCTAssertTrue(MsalAuth.prefersEphemeralWebBrowserSession)
     XCTAssertEqual(MSALGlobalConfig.brokerAvailability, .none)
-
-    invoke(
-      "createSingleAccountPca",
-      ["clientId": clientId, "authority": "", "broker": "msAuthenticator"])
-    XCTAssertEqual(MSALGlobalConfig.brokerAvailability, .auto)
   }
 
   func testNonHttpsB2cAuthorityIsRejected() {
@@ -361,6 +359,16 @@ class RunnerTests: XCTestCase {
     ])).details as? [String: Any]
     XCTAssertEqual(details?["grantedScopes"] as? [String], ["a"])
     XCTAssertEqual(details?["declinedScopes"] as? [String], ["b"])
+  }
+
+  func testProtectionPolicyRequiredDetails() {
+    let details = mapped(msalError(.serverProtectionPoliciesRequired, [
+      MSALDisplayableUserIdKey: "a@b.c", MSALHomeAccountIdKey: "uid.tid",
+    ])).details as? [String: Any]
+    XCTAssertEqual(details?["accountUpn"] as? String, "a@b.c")
+    XCTAssertEqual(details?["accountUserId"] as? String, "uid.tid")
+    XCTAssertNil(details?["tenantId"])
+    XCTAssertNil(details?["authorityUrl"])
   }
 
   func testInteractionRequiredDetails() {

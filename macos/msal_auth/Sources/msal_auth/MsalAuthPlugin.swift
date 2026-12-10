@@ -34,8 +34,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
                 return
             }
 
-            MsalAuth.authorityType = authorityType
-            MsalAuth.prefersEphemeralWebBrowserSession =
+            let prefersEphemeralWebBrowserSession =
                 dict["prefersEphemeralWebBrowserSession"] as? Bool ?? false
             let authority = dict["authority"] as? String
             let redirectUri = dict["redirectUri"] as? String
@@ -49,6 +48,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
                 redirectUri: redirectUri,
                 keychainSharingGroup: keychainSharingGroup,
                 broker: broker,
+                prefersEphemeralWebBrowserSession: prefersEphemeralWebBrowserSession,
                 result: result)
         case "acquireToken":
             guard let dict = call.arguments as? NSDictionary,
@@ -131,6 +131,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
     ///   - keychainSharingGroup: Keychain group of the token cache. When nil, MSAL uses its default group.
     ///   - broker: Broker used for authentication. Disabling it routes auth
     ///     through the web view instead of the Microsoft SSO extension.
+    ///   - prefersEphemeralWebBrowserSession: Whether interactive auth uses an ephemeral browser session.
     ///   - result: Result of the method call.
     private func createPublicClientApplication(
         pcaType: PublicClientApplicationType,
@@ -139,19 +140,9 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
         redirectUri: String?,
         keychainSharingGroup: String?,
         broker: String?,
+        prefersEphemeralWebBrowserSession: Bool,
         result: @escaping FlutterResult
     ) {
-        // Sets broker availability. Disabling the broker (webView/safariBrowser)
-        // routes auth through the web view instead of the Microsoft SSO extension,
-        // which is required on managed Macs where the broker cannot resolve the
-        // app's Team ID.
-        switch broker {
-        case "webView", "safariBrowser":
-            MSALGlobalConfig.brokerAvailability = .none
-        default:
-            MSALGlobalConfig.brokerAvailability = .auto
-        }
-
         var pcaConfig: MSALPublicClientApplicationConfig!
 
         if authority != nil {
@@ -198,8 +189,21 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
             let application = try MSALPublicClientApplication(
                 configuration: pcaConfig)
             // We will only have a public client application object. Apple MSAL does not have specific class for different account mode (Single & multiple). So we just assigned type that we receives from Dart and then call methods as per the type.
+            // Settings are applied only here, so a failed create keeps the previous PCA's settings.
             MsalAuth.publicClientApplication = application
             MsalAuth.pcaType = pcaType
+            MsalAuth.authorityType = authorityType
+            MsalAuth.prefersEphemeralWebBrowserSession = prefersEphemeralWebBrowserSession
+            // Sets broker availability. Disabling the broker (webView/safariBrowser)
+            // routes auth through the web view instead of the Microsoft SSO extension,
+            // which is required on managed Macs where the broker cannot resolve the
+            // app's Team ID. MSAL reads it per request on macOS, not at PCA init.
+            switch broker {
+            case "webView", "safariBrowser":
+                MSALGlobalConfig.brokerAvailability = .none
+            default:
+                MSALGlobalConfig.brokerAvailability = .auto
+            }
             result(true)
         } catch let error as NSError {
             // Sets initialization error. This is a custom exception created at Dart side.
@@ -558,7 +562,7 @@ extension MsalAuthPlugin {
         var authResultDic = [String: Any]()
         authResultDic["accessToken"] = authResult.accessToken
         authResultDic["authenticationScheme"] = authResult.authenticationScheme
-        // MSAL may omit the expiry; 0 makes Dart treat the token as expired instead of crashing here.
+        // MSAL may omit the expiry; send 0 (1970) instead of crashing. The plugin never checks expiresOn itself.
         authResultDic["expiresOn"] = Int(
             (authResult.expiresOn?.timeIntervalSince1970 ?? 0) * 1000.0)
         authResultDic["idToken"] = authResult.idToken
@@ -663,6 +667,9 @@ extension MsalAuthPlugin {
                 errorDetails["declinedScopes"] = error.userInfo[MSALDeclinedScopesKey]
             case .serverProtectionPoliciesRequired:
                 flutterErrorCode = "PROTECTION_POLICY_REQUIRED"
+                // MSAL has no userInfo key for tenantId or authorityUrl.
+                errorDetails["accountUpn"] = error.userInfo[MSALDisplayableUserIdKey]
+                errorDetails["accountUserId"] = error.userInfo[MSALHomeAccountIdKey]
             case .interactionRequired:
                 flutterErrorCode = "UI_REQUIRED"
                 errorDetails["oauthError"] = error.userInfo[MSALOAuthErrorKey]
