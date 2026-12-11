@@ -32,6 +32,7 @@ final class Utils {
         'authorityType': appleConfig.authorityType.name,
         'redirectUri': appleConfig.redirectUri,
         'keychainSharingGroup': appleConfig.keychainSharingGroup,
+        'clientCapabilities': appleConfig.clientCapabilities,
         'broker': appleConfig.broker.name,
         'prefersEphemeralWebBrowserSession':
             appleConfig.prefersEphemeralWebBrowserSession,

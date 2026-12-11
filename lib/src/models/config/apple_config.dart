@@ -54,6 +54,13 @@ final class AppleConfig {
   /// default is used.
   final String? keychainSharingGroup;
 
+  /// Client capabilities sent to Microsoft Entra ID, set on MSAL's
+  /// `clientApplicationCapabilities`. For example `['ProtApp']` tells Entra
+  /// the app supports Intune app protection, so a Conditional Access policy
+  /// that requires it returns `MsalProtectionPolicyRequiredException` instead
+  /// of blocking the sign-in. Optional; when null, MSAL sends none.
+  final List<String>? clientCapabilities;
+
   const AppleConfig({
     this.authority,
     this.authorityType = AuthorityType.aad,
@@ -61,6 +68,7 @@ final class AppleConfig {
     this.redirectUri,
     this.prefersEphemeralWebBrowserSession = false,
     this.keychainSharingGroup,
+    this.clientCapabilities,
   });
 
   @override
@@ -73,7 +81,8 @@ final class AppleConfig {
           other.redirectUri == redirectUri &&
           other.prefersEphemeralWebBrowserSession ==
               prefersEphemeralWebBrowserSession &&
-          other.keychainSharingGroup == keychainSharingGroup;
+          other.keychainSharingGroup == keychainSharingGroup &&
+          listEquals(other.clientCapabilities, clientCapabilities);
 
   @override
   int get hashCode => Object.hash(
@@ -83,6 +92,7 @@ final class AppleConfig {
         redirectUri,
         prefersEphemeralWebBrowserSession,
         keychainSharingGroup,
+        clientCapabilities == null ? null : Object.hashAll(clientCapabilities!),
       );
 }
 

@@ -337,6 +337,7 @@ void main() {
           authority: 'https://login.microsoftonline.com/common',
           redirectUri: 'msauth.app://auth',
           keychainSharingGroup: 'group',
+          clientCapabilities: ['ProtApp'],
           prefersEphemeralWebBrowserSession: true,
         ),
       );
@@ -350,6 +351,7 @@ void main() {
           'authorityType': AuthorityType.aad.name,
           'redirectUri': 'msauth.app://auth',
           'keychainSharingGroup': 'group',
+          'clientCapabilities': ['ProtApp'],
           'broker': Broker.msAuthenticator.name,
           'prefersEphemeralWebBrowserSession': true,
         });

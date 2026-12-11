@@ -351,6 +351,9 @@ final msalAuth = await SingleAccountPca.create(
     // Optional. Keychain group of the token cache (without the Team ID prefix).
     // Omit to use the MSAL default group, which all apps of your Apple team share.
     keychainSharingGroup: '<Optional keychain group>',
+    // Optional. Client capabilities sent to Entra, e.g. ['ProtApp'] for Intune
+    // app protection. On Android, set 'client_capabilities' in the JSON config.
+    clientCapabilities: ['<Optional capability>'],
   ),
 );
 ```

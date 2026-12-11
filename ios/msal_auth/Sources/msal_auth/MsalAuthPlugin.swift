@@ -78,6 +78,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
             let authority = dict["authority"] as? String
             let redirectUri = dict["redirectUri"] as? String
             let keychainSharingGroup = dict["keychainSharingGroup"] as? String
+            let clientCapabilities = dict["clientCapabilities"] as? [String]
 
             createPublicClientApplication(
                 pcaType: pcaType,
@@ -87,6 +88,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
                 prefersEphemeralWebBrowserSession: prefersEphemeralWebBrowserSession,
                 redirectUri: redirectUri,
                 keychainSharingGroup: keychainSharingGroup,
+                clientCapabilities: clientCapabilities,
                 result: result)
         case "acquireToken":
             guard let dict = call.arguments as? NSDictionary,
@@ -171,6 +173,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
     ///   - prefersEphemeralWebBrowserSession: Whether to use an ephemeral web browser session.
     ///   - redirectUri: Redirect URI. When nil, MSAL derives the default.
     ///   - keychainSharingGroup: Keychain group of the token cache. When nil, MSAL uses its default group.
+    ///   - clientCapabilities: Client capabilities sent to Entra (e.g. `ProtApp`). When nil, none are sent.
     ///   - result: Result of the method call.
     private func createPublicClientApplication(
         pcaType: PublicClientApplicationType,
@@ -180,6 +183,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
         prefersEphemeralWebBrowserSession: Bool,
         redirectUri: String?,
         keychainSharingGroup: String?,
+        clientCapabilities: [String]?,
         result: @escaping FlutterResult
     ) {
         // Sets broker availability. this is required to avoid error on PCA creation
@@ -235,6 +239,10 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin, FlutterSceneLifeCycleDeleg
 
         if let keychainSharingGroup {
             pcaConfig.cacheConfig.keychainSharingGroup = keychainSharingGroup
+        }
+
+        if let clientCapabilities {
+            pcaConfig.clientApplicationCapabilities = clientCapabilities
         }
 
         do {

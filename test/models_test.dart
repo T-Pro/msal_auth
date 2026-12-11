@@ -223,6 +223,7 @@ void main() {
       expect(config.redirectUri, isNull);
       expect(config.prefersEphemeralWebBrowserSession, isFalse);
       expect(config.keychainSharingGroup, isNull);
+      expect(config.clientCapabilities, isNull);
     });
 
     test('equality and hashCode', () {
@@ -234,6 +235,7 @@ void main() {
         String? redirectUri = 'r',
         bool ephemeral = true,
         String? keychain = 'k',
+        List<String>? capabilities = const ['ProtApp'],
       }) =>
           AppleConfig(
             authority: authority,
@@ -242,6 +244,7 @@ void main() {
             redirectUri: redirectUri,
             prefersEphemeralWebBrowserSession: ephemeral,
             keychainSharingGroup: keychain,
+            clientCapabilities: capabilities,
           );
       expectEquality(make(), make(), [
         make(authority: null),
@@ -250,6 +253,8 @@ void main() {
         make(redirectUri: null),
         make(ephemeral: false),
         make(keychain: null),
+        make(capabilities: null),
+        make(capabilities: ['other']),
       ]);
     });
 

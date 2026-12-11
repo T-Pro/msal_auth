@@ -1,3 +1,6 @@
+## Unreleased
+- Added optional `clientCapabilities` in `AppleConfig` for iOS/macOS, set on MSAL's `clientApplicationCapabilities`. Pass `['ProtApp']` so Microsoft Entra ID returns `MsalProtectionPolicyRequiredException` when a Conditional Access policy requires Intune app protection. Keeping it `null` preserves the existing behaviour. Android already reads `client_capabilities` from its JSON config.
+
 ## 3.8.0
 - Example: the iOS and macOS apps now track the Swift package lock file that Flutter resolves from, so they build when Xcode is set to use only versions from the lock file.
 - iOS/macOS: `signOut` now also deletes the Microsoft sign-in cookies of the in-app web view (`Broker.webView` on iOS, every sign-in on macOS). Before, the next `acquireToken` signed the same account back in without asking, so the user could not switch accounts ([nayanAubie/msal_auth#131](https://github.com/nayanAubie/msal_auth/issues/131)). Cookies of other sites stay. `Broker.safariBrowser` and `Broker.msAuthenticator` keep their session in Safari, which the app cannot clear: pass `prompt: Prompt.login` or `Prompt.selectAccount` there.

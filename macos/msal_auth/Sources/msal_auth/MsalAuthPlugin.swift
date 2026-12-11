@@ -40,6 +40,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
             let authority = dict["authority"] as? String
             let redirectUri = dict["redirectUri"] as? String
             let keychainSharingGroup = dict["keychainSharingGroup"] as? String
+            let clientCapabilities = dict["clientCapabilities"] as? [String]
             let broker = dict["broker"] as? String
 
             createPublicClientApplication(
@@ -48,6 +49,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
                 authorityType: authorityType,
                 redirectUri: redirectUri,
                 keychainSharingGroup: keychainSharingGroup,
+                clientCapabilities: clientCapabilities,
                 broker: broker,
                 prefersEphemeralWebBrowserSession: prefersEphemeralWebBrowserSession,
                 result: result)
@@ -130,6 +132,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
     ///   - authorityType: Authority type.
     ///   - redirectUri: Redirect URI. When nil, MSAL derives the default.
     ///   - keychainSharingGroup: Keychain group of the token cache. When nil, MSAL uses its default group.
+    ///   - clientCapabilities: Client capabilities sent to Entra (e.g. `ProtApp`). When nil, none are sent.
     ///   - broker: Broker used for authentication. Disabling it routes auth
     ///     through the web view instead of the Microsoft SSO extension.
     ///   - prefersEphemeralWebBrowserSession: Whether interactive auth uses an ephemeral browser session.
@@ -140,6 +143,7 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
         authorityType: AuthorityType,
         redirectUri: String?,
         keychainSharingGroup: String?,
+        clientCapabilities: [String]?,
         broker: String?,
         prefersEphemeralWebBrowserSession: Bool,
         result: @escaping FlutterResult
@@ -184,6 +188,10 @@ public class MsalAuthPlugin: NSObject, FlutterPlugin {
 
         if let keychainSharingGroup {
             pcaConfig.cacheConfig.keychainSharingGroup = keychainSharingGroup
+        }
+
+        if let clientCapabilities {
+            pcaConfig.clientApplicationCapabilities = clientCapabilities
         }
 
         do {

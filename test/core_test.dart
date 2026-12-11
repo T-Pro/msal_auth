@@ -136,6 +136,7 @@ void main() {
         broker: Broker.webView,
         redirectUri: 'msauth://x',
         keychainSharingGroup: 'group',
+        clientCapabilities: ['ProtApp'],
         prefersEphemeralWebBrowserSession: true,
       );
 
@@ -154,6 +155,7 @@ void main() {
           'authorityType': 'b2c',
           'redirectUri': 'msauth://x',
           'keychainSharingGroup': 'group',
+          'clientCapabilities': ['ProtApp'],
           'broker': 'webView',
           'prefersEphemeralWebBrowserSession': true,
         });
@@ -239,6 +241,7 @@ void main() {
           'authorityType': 'aad',
           'redirectUri': null,
           'keychainSharingGroup': null,
+          'clientCapabilities': null,
           'broker': 'msAuthenticator',
           'prefersEphemeralWebBrowserSession': false,
         });
